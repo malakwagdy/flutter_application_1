@@ -1,15 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_application_1/Screens/BucketListScreen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-// const List<Map<String, String>> restaurants = [
-//   {'title': 'The Alchemist', 'genre': 'Fiction'},
-//   {'title': 'Dune', 'genre': 'Sci-fi'},
-//   {'title': 'Atomic Habits', 'genre': 'Self-help'},
-//   {'title': 'Sapiens', 'genre': 'History'},
-//   {'title': 'The Hobbit', 'genre': 'Fantasy'},
-// ];
+import '../destination_view_model.dart';
 
 class Destination {
   final String name;
@@ -42,6 +33,22 @@ class Destination {
       flagUrl: 'https://flagcdn.com/w80/${code.toLowerCase()}.png',
     );
   }
+
+  Map<String, Object?> toMap() => {
+    'name': name,
+    'capital': capital,
+    'region': region,
+    'population': population,
+    'flagUrl': flagUrl,
+  };
+
+  factory Destination.fromMap(Map<String, Object?> map) => Destination(
+    name: map['name'] as String,
+    capital: map['capital'] as String,
+    region: map['region'] as String,
+    population: map['population'] as int,
+    flagUrl: map['flagUrl'] as String,
+  );
 }
 
 class Destinationsscreen extends StatefulWidget {
@@ -51,79 +58,22 @@ class Destinationsscreen extends StatefulWidget {
 }
 
 class _DestinationState extends State<Destinationsscreen> {
-  List<Destination> destinations = [];
-  Set<String> favoriteNames = {};
-  final SharedPreferencesAsync _prefs = SharedPreferencesAsync();
-  static const _favKey = 'favorite_destinations';
+  final viewModel = DestinationsViewModel();
 
   @override
   void initState() {
     super.initState();
-    _loadFavorites();
-    fetchDestinations();
+    viewModel.load();
   }
 
-  void _toggleFavorite(String name) {
-    setState(() {
-      if (favoriteNames.contains(name)) {
-        favoriteNames.remove(name);
-      } else {
-        favoriteNames.add(name);
-      }
-      _prefs.setStringList(_favKey, favoriteNames.toList());
-    });
-  }
-
-  Future<void> _loadFavorites() async {
-    final favorites = await _prefs.getStringList(_favKey) ?? [];
-    setState(() {
-      favoriteNames = favorites.toSet();
-    });
-  }
-
-  Future<void> fetchDestinations() async {
-    try {
-      final response = await Dio().get(
-        'https://countries.dev/countries?fields=name,capital,region,population,alpha2Code',
-      );
-      final List data = response.data as List;
-      setState(() {
-        destinations = data
-            .map((e) => Destination.fromJson(e as Map<String, dynamic>))
-            .toList();
-      });
-    } catch (e) {
-      print(e);
-    }
+  @override
+  void dispose() {
+    viewModel.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    Widget body;
-    if (destinations.isEmpty) {
-      body = const Center(child: CircularProgressIndicator());
-    } else {
-      body = ListView.builder(
-        itemCount: destinations.length,
-        itemBuilder: (context, index) {
-          final d = destinations[index];
-          return Card(
-            child: ListTile(
-              leading: FlagImage(url: d.flagUrl),
-              title: Text(d.name),
-              subtitle: Text('${d.capital}, ${d.region}, ${d.population}'),
-              trailing: IconButton(
-                icon: favoriteNames.contains(d.name)
-                    ? Icon(Icons.favorite, color: Colors.blueAccent)
-                    : Icon(Icons.favorite_border),
-                iconSize: 20,
-                onPressed: () => _toggleFavorite(d.name),
-              ),
-            ),
-          );
-        },
-      );
-    }
     return Scaffold(
       appBar: AppBar(
         title: const Text("Explore Restaurants"),
@@ -133,8 +83,8 @@ class _DestinationState extends State<Destinationsscreen> {
               context,
               MaterialPageRoute(
                 builder: (context) => Bucketlistscreen(
-                  savedDestinations: destinations
-                      .where((d) => favoriteNames.contains(d.name))
+                  savedDestinations: viewModel.destinations
+                      .where((d) => viewModel.favoriteNames.contains(d.name))
                       .toList(),
                 ),
               ),
@@ -143,7 +93,39 @@ class _DestinationState extends State<Destinationsscreen> {
           ),
         ],
       ),
-      body: body,
+      body: ListenableBuilder(
+        listenable: viewModel,
+        builder: (context, child) {
+          if (viewModel.destinations.isNotEmpty) {
+            return ListView.builder(
+              itemCount: viewModel.destinations.length,
+              itemBuilder: (context, index) {
+                final d = viewModel.destinations[index];
+                return Card(
+                  child: ListTile(
+                    leading: FlagImage(url: d.flagUrl),
+                    title: Text(d.name),
+                    subtitle: Text(
+                      '${d.capital}, ${d.region}, ${d.population}',
+                    ),
+                    trailing: IconButton(
+                      icon: viewModel.favoriteNames.contains(d.name)
+                          ? Icon(Icons.favorite, color: Colors.blueAccent)
+                          : Icon(Icons.favorite_border),
+                      iconSize: 20,
+                      onPressed: () => viewModel.toggleFavorite(d.name),
+                    ),
+                  ),
+                );
+              },
+            );
+          } else if (viewModel.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          } else {
+            return Center(child: Text(viewModel.error ?? 'No Destinations'));
+          }
+        },
+      ),
     );
   }
 }
