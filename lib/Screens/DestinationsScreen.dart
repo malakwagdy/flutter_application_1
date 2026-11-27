@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/Screens/BucketListScreen.dart';
+import 'package:flutter_application_1/Screens/BuddiesScreen.dart';
 import '../destination_view_model.dart';
+import 'ProfileScreen.dart';
 
 class Destination {
   final String name;
@@ -90,6 +92,24 @@ class _DestinationState extends State<Destinationsscreen> {
               ),
             ),
             icon: Icon(Icons.bookmark),
+          ),
+          IconButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ProfileScreen()),
+              );
+            },
+            icon: Icon(Icons.person),
+          ),
+          IconButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => BuddiesScreen()),
+              );
+            },
+            icon: Icon(Icons.groups),
           ),
         ],
       ),

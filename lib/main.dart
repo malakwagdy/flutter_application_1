@@ -1,8 +1,14 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-// import 'package:flutter_application_1/Screens/DestinationsScreen.dart';
-import 'package:flutter_application_1/Screens/SignupScreen.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter_application_1/PresenceService.dart';
+import 'firebase_options.dart';
+import 'Screens/AuthScreen.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  if (FirebaseAuth.instance.currentUser != null) PresenceService.start();
   runApp(const WanderlyApp());
 }
 
@@ -17,8 +23,30 @@ class WanderlyApp extends StatefulWidget {
   State<StatefulWidget> createState() => _WanderlyAppState();
 }
 
-class _WanderlyAppState extends State<WanderlyApp> {
+class _WanderlyAppState extends State<WanderlyApp> with WidgetsBindingObserver {
   ThemeMode _themeMode = ThemeMode.light;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    print('Lifecycle: $state');
+    if (state == AppLifecycleState.resumed) {
+      PresenceService.setOnline();
+    } else if (state == AppLifecycleState.paused) {
+      PresenceService.setOffline();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,10 +102,14 @@ class StartScreen extends StatelessWidget {
             Text("Reviews at a touch!", style: TextStyle(color: Colors.white)),
             ElevatedButton(
               onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => Signupscreen()),
-                );
+                if (FirebaseAuth.instance.currentUser == null) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => AuthScreen()),
+                  );
+                } else {
+                  AuthScreen.openAfterAuth(context, replace: false);
+                }
               },
               child: Text("Start Exploring"),
             ),

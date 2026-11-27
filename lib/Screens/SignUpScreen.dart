@@ -1,5 +1,8 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/PresenceService.dart';
 import 'WelcomeScreen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class Signupscreen extends StatefulWidget {
   @override
@@ -9,7 +12,9 @@ class Signupscreen extends StatefulWidget {
 class _SignupScreenState extends State<Signupscreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
-  final _emailController = TextEditingController();
+  final _emailController = TextEditingController(
+    text: FirebaseAuth.instance.currentUser!.email,
+  );
   final _phoneController = TextEditingController();
   final _travelStyleController = TextEditingController();
 
@@ -35,7 +40,7 @@ class _SignupScreenState extends State<Signupscreen> {
               ),
               TextFormField(
                 controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
+                readOnly: true,
                 decoration: InputDecoration(
                   labelText: "Email",
                   border: OutlineInputBorder(),
@@ -63,6 +68,19 @@ class _SignupScreenState extends State<Signupscreen> {
               ElevatedButton(
                 onPressed: () {
                   if (_formKey.currentState!.validate()) {
+                    final uid = FirebaseAuth.instance.currentUser!.uid;
+                    FirebaseFirestore.instance
+                        .collection('users')
+                        .doc(uid)
+                        .set({
+                          'userId': uid,
+                          'name': _nameController.text,
+                          'email': _emailController.text,
+                          'phone': _phoneController.text,
+                          'travelStyle': _travelStyleController.text,
+                          'createdAt': FieldValue.serverTimestamp(),
+                        })
+                        .catchError((e) => debugPrint('Not saved: $e'));
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -70,6 +88,7 @@ class _SignupScreenState extends State<Signupscreen> {
                             WelcomeScreen(name: _nameController.text),
                       ),
                     );
+                    PresenceService.start();
                   }
                 },
                 child: Text('Continue'),
@@ -117,6 +136,12 @@ class Validators {
     if (travelStyle == null || travelStyle.isEmpty) {
       return 'Tell us your travel style';
     }
+    return null;
+  }
+
+  static String? validatePassword(String? value) {
+    if (value == null || value.isEmpty) return 'Password is required';
+    if (value.length < 6) return 'At least 6 characters';
     return null;
   }
 }
