@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/Screens/SensorLabScreen.dart';
 
 import '../PresenceService.dart';
 
@@ -70,6 +71,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               }
             },
             icon: Icon(Icons.logout),
+          ),
+          IconButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => SensorLabScreen()),
+              );
+            },
+            icon: Icon(Icons.sensors),
           ),
         ],
       ),

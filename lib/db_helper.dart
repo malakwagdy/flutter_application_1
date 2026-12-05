@@ -5,7 +5,7 @@ import 'Screens/DestinationsScreen.dart';
 class DBHelper {
   static Database? _db;
 
-  static Future<Database> getDB() async {
+  static Future<Database> get db async {
     _db ??= await initDB();
     return _db!;
   }
@@ -23,7 +23,7 @@ class DBHelper {
   }
 
   static Future<void> cacheDestinations(List<Destination> destinations) async {
-    final database = await getDB();
+    final database = await db;
     for (Destination d in destinations) {
       await database.insert(
         'destinations',
@@ -34,7 +34,7 @@ class DBHelper {
   }
 
   static Future<List<Destination>> getCachedDestinations() async {
-    final database = await getDB();
+    final database = await db;
     final rows = await database.query('destinations');
     return rows.map((row) => Destination.fromMap(row)).toList();
   }

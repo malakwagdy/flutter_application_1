@@ -1,6 +1,12 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/Screens/BucketListScreen.dart';
 import 'package:flutter_application_1/Screens/BuddiesScreen.dart';
+import 'package:flutter_application_1/Screens/CafesScreen.dart';
+import 'package:flutter_application_1/calibration_store.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 import '../destination_view_model.dart';
 import 'ProfileScreen.dart';
 
@@ -61,16 +67,27 @@ class Destinationsscreen extends StatefulWidget {
 
 class _DestinationState extends State<Destinationsscreen> {
   final viewModel = DestinationsViewModel();
+  StreamSubscription<AccelerometerEvent>? _shakeSub;
+  List<double> _offsets = [0, 0, 0];
+  static const double _shakeThreshold = 8.0;
+  bool _dialogOpen = false;
+  DateTime _lastShake = DateTime.now();
 
   @override
   void initState() {
     super.initState();
     viewModel.load();
+    _loadOffsets();
+    _shakeSub = accelerometerEventStream().listen(
+      _onAccelerometer,
+      onError: (e) => debugPrint('No accelerometer: $e'),
+    );
   }
 
   @override
   void dispose() {
     viewModel.dispose();
+    _shakeSub?.cancel();
     super.dispose();
   }
 
@@ -94,11 +111,12 @@ class _DestinationState extends State<Destinationsscreen> {
             icon: Icon(Icons.bookmark),
           ),
           IconButton(
-            onPressed: () {
-              Navigator.push(
+            onPressed: () async {
+              await Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => const ProfileScreen()),
               );
+              _loadOffsets();
             },
             icon: Icon(Icons.person),
           ),
@@ -110,6 +128,15 @@ class _DestinationState extends State<Destinationsscreen> {
               );
             },
             icon: Icon(Icons.groups),
+          ),
+          IconButton(
+            icon: const Icon(Icons.local_cafe),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const CafesScreen()),
+              );
+            },
           ),
         ],
       ),
@@ -147,6 +174,59 @@ class _DestinationState extends State<Destinationsscreen> {
         },
       ),
     );
+  }
+
+  Future<void> _loadOffsets() async {
+    _offsets = await CalibrationStore.load();
+  }
+
+  void _onAccelerometer(AccelerometerEvent e) {
+    final x = e.x - _offsets[0];
+    final y = e.y - _offsets[1];
+    final z = e.z - _offsets[2];
+    final force = sqrt(x * x + y * y + z * z);
+    if (!((force - 9.81).abs() > _shakeThreshold)) return;
+    final now = DateTime.now();
+    if (now.difference(_lastShake) < const Duration(seconds: 1)) return;
+    _lastShake = now;
+    if (!mounted || _dialogOpen) return;
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    _showSurprise();
+  }
+
+  Future<void> _showSurprise() async {
+    final d =
+        viewModel.destinations[Random().nextInt(viewModel.destinations.length)];
+    _dialogOpen = true;
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Surprise!'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FlagImage(url: d.flagUrl),
+            Text(d.name),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Shake again'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (!viewModel.favoriteNames.contains(d.name)) {
+                viewModel.toggleFavorite(d.name);
+              }
+              Navigator.pop(context);
+            },
+            child: const Text('Save to Bucket List'),
+          ),
+        ],
+      ),
+    );
+    _dialogOpen = false;
   }
 }
 
