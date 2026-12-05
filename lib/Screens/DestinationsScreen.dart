@@ -148,6 +148,7 @@ class _DestinationState extends State<Destinationsscreen> {
               itemCount: viewModel.destinations.length,
               itemBuilder: (context, index) {
                 final d = viewModel.destinations[index];
+                bool isFav = viewModel.favoriteNames.contains(d.name);
                 return Card(
                   child: ListTile(
                     leading: FlagImage(url: d.flagUrl),
@@ -155,12 +156,18 @@ class _DestinationState extends State<Destinationsscreen> {
                     subtitle: Text(
                       '${d.capital}, ${d.region}, ${d.population}',
                     ),
-                    trailing: IconButton(
-                      icon: viewModel.favoriteNames.contains(d.name)
-                          ? Icon(Icons.favorite, color: Colors.blueAccent)
-                          : Icon(Icons.favorite_border),
-                      iconSize: 20,
-                      onPressed: () => viewModel.toggleFavorite(d.name),
+                    trailing: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      transitionBuilder: (child, animation) =>
+                          ScaleTransition(scale: animation, child: child),
+                      child: IconButton(
+                        icon: isFav
+                            ? Icon(Icons.favorite, color: Colors.blueAccent)
+                            : Icon(Icons.favorite_border),
+                        iconSize: 20,
+                        onPressed: () => viewModel.toggleFavorite(d.name),
+                        key: ValueKey(isFav),
+                      ),
                     ),
                   ),
                 );
