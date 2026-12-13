@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/Screens/SensorLabScreen.dart';
+import 'package:flutter_application_1/widgets/dark_mode_tile.dart';
 
 import '../PresenceService.dart';
 
@@ -50,6 +51,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body = Center(child: Text('No profile yet'));
     } else {
       body = ListView(
+        padding: EdgeInsets.symmetric(horizontal: 16.0),
         children: [
           Text('Name: ${profile!['name']}'),
           Text('Email: ${profile!['email']}'),
@@ -83,7 +85,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ],
       ),
-      body: body,
+      body: Column(
+        children: [
+          const DarkModeTile(),
+          Expanded(child: body),
+        ],
+      ),
     );
   }
 }

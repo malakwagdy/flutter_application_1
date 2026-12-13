@@ -2,6 +2,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_application_1/PresenceService.dart';
+import 'package:flutter_application_1/state/favorites_cubit.dart';
+import 'package:flutter_application_1/state/theme_controller.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:provider/provider.dart';
 import 'firebase_options.dart';
 import 'Screens/AuthScreen.dart';
 
@@ -9,7 +13,15 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   if (FirebaseAuth.instance.currentUser != null) PresenceService.start();
-  runApp(const WanderlyApp());
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => ThemeController()),
+        BlocProvider(create: (_) => FavoritesCubit()..load()),
+      ],
+      child: const WanderlyApp(),
+    ),
+  );
 }
 
 class WanderlyApp extends StatefulWidget {
@@ -24,7 +36,7 @@ class WanderlyApp extends StatefulWidget {
 }
 
 class _WanderlyAppState extends State<WanderlyApp> with WidgetsBindingObserver {
-  ThemeMode _themeMode = ThemeMode.light;
+  // ThemeMode _themeMode = ThemeMode.light;
 
   @override
   void initState() {
@@ -51,7 +63,7 @@ class _WanderlyAppState extends State<WanderlyApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      themeMode: _themeMode,
+      themeMode: context.watch<ThemeController>().mode,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blueGrey),
       ),
@@ -61,24 +73,24 @@ class _WanderlyAppState extends State<WanderlyApp> with WidgetsBindingObserver {
           brightness: Brightness.dark,
         ),
       ),
-      home: StartScreen(onToggleTheme: _toggleTheme),
+      home: StartScreen(),
       // home: Signupscreen(),
       debugShowCheckedModeBanner: false,
     );
   }
 
-  void _toggleTheme() {
-    setState(() {
-      _themeMode = _themeMode == ThemeMode.light
-          ? _themeMode = ThemeMode.dark
-          : _themeMode = ThemeMode.light;
-    });
-  }
+  // void _toggleTheme() {
+  //   setState(() {
+  //     _themeMode = _themeMode == ThemeMode.light
+  //         ? _themeMode = ThemeMode.dark
+  //         : _themeMode = ThemeMode.light;
+  //   });
+  // }
 }
 
 class StartScreen extends StatelessWidget {
-  const StartScreen({super.key, required this.onToggleTheme});
-  final VoidCallback onToggleTheme;
+  const StartScreen({super.key});
+  // final VoidCallback onToggleTheme;
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -114,7 +126,7 @@ class StartScreen extends StatelessWidget {
               child: Text("Start Exploring"),
             ),
             TextButton(
-              onPressed: onToggleTheme,
+              onPressed: () => context.read<ThemeController>().toggle(),
               child: Text(
                 "Toggle Theme",
                 style: TextStyle(color: Colors.white),

@@ -6,6 +6,8 @@ import 'package:flutter_application_1/Screens/BucketListScreen.dart';
 import 'package:flutter_application_1/Screens/BuddiesScreen.dart';
 import 'package:flutter_application_1/Screens/CafesScreen.dart';
 import 'package:flutter_application_1/calibration_store.dart';
+import 'package:flutter_application_1/state/favorites_cubit.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import '../destination_view_model.dart';
 import 'ProfileScreen.dart';
@@ -98,16 +100,19 @@ class _DestinationState extends State<Destinationsscreen> {
         title: const Text("Explore Restaurants"),
         actions: [
           IconButton(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => Bucketlistscreen(
-                  savedDestinations: viewModel.destinations
-                      .where((d) => viewModel.favoriteNames.contains(d.name))
-                      .toList(),
+            onPressed: () {
+              final saved = context.read<FavoritesCubit>().state;
+              final list = viewModel.destinations
+                  .where((d) => saved.contains(d.name))
+                  .toList();
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      Bucketlistscreen(savedDestinations: list),
                 ),
-              ),
-            ),
+              );
+            },
             icon: Icon(Icons.bookmark),
           ),
           IconButton(
@@ -140,15 +145,14 @@ class _DestinationState extends State<Destinationsscreen> {
           ),
         ],
       ),
-      body: ListenableBuilder(
-        listenable: viewModel,
-        builder: (context, child) {
+      body: BlocBuilder<FavoritesCubit, Set<String>>(
+        builder: (context, favoriteNames) {
           if (viewModel.destinations.isNotEmpty) {
             return ListView.builder(
               itemCount: viewModel.destinations.length,
               itemBuilder: (context, index) {
                 final d = viewModel.destinations[index];
-                bool isFav = viewModel.favoriteNames.contains(d.name);
+                final isFav = favoriteNames.contains(d.name);
                 return Card(
                   child: ListTile(
                     leading: FlagImage(url: d.flagUrl),
@@ -165,7 +169,8 @@ class _DestinationState extends State<Destinationsscreen> {
                             ? Icon(Icons.favorite, color: Colors.blueAccent)
                             : Icon(Icons.favorite_border),
                         iconSize: 20,
-                        onPressed: () => viewModel.toggleFavorite(d.name),
+                        onPressed: () =>
+                            context.read<FavoritesCubit>().toggle(d.name),
                         key: ValueKey(isFav),
                       ),
                     ),
@@ -202,6 +207,7 @@ class _DestinationState extends State<Destinationsscreen> {
   }
 
   Future<void> _showSurprise() async {
+    final favorites = context.read<FavoritesCubit>();
     final d =
         viewModel.destinations[Random().nextInt(viewModel.destinations.length)];
     _dialogOpen = true;
@@ -223,8 +229,8 @@ class _DestinationState extends State<Destinationsscreen> {
           ),
           ElevatedButton(
             onPressed: () {
-              if (!viewModel.favoriteNames.contains(d.name)) {
-                viewModel.toggleFavorite(d.name);
+              if (!favorites.state.contains(d.name)) {
+                favorites.toggle(d.name);
               }
               Navigator.pop(context);
             },
